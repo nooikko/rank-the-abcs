@@ -1,0 +1,9 @@
+# GitLab CE displays ownership but cannot require Code Owner approval.
+* @quinn
+/.gitlab/CODEOWNERS @quinn
+/.gitlab-ci.yml @quinn
+/renovate.json @quinn
+/LICENSE @quinn
+/src/lib/select-question.ts @quinn
+/src/lib/ranking.ts @quinn
+/src/lib/question-token.ts @quinn
