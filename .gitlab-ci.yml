@@ -1,0 +1,80 @@
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: '$CI_COMMIT_BRANCH =~ /^stash\// || $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^stash\//'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+
+stages: [check, deploy]
+default:
+  tags: [homelab-general]
+  interruptible: true
+  timeout: 30 minutes
+
+.node:
+  image: node:24.20.0-bookworm@sha256:be23f54a88d34e8824c741b19b91064094f92c1c97b194144bfc8b50d67258e2
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@10.26.2 --activate
+    - pnpm config set store-dir .pnpm-store
+  cache:
+    key:
+      files: [pnpm-lock.yaml]
+    paths: [.pnpm-store/]
+
+quality:
+  extends: .node
+  stage: check
+  services:
+    - name: postgres:17.6-bookworm
+      alias: postgres
+  variables:
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_DB: rank_the_abcs_test
+    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/rank_the_abcs_test
+    QUESTION_TOKEN_SECRET: ci-only-secret-not-used-anywhere-real
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm exec prisma migrate deploy
+    - pnpm typecheck
+    - pnpm lint
+    - pnpm test
+    - pnpm build
+
+deploy:production:
+  extends: .node
+  stage: deploy
+  interruptible: false
+  resource_group: vercel-production
+  dependencies: []
+  environment:
+    name: production
+    url: $DEPLOYMENT_URL
+  rules:
+    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+  script:
+    - bash scripts/deploy-vercel.sh production
+  artifacts:
+    expire_in: 14 days
+    reports:
+      dotenv: deployment.env
+
+deploy:preview:
+  extends: .node
+  stage: deploy
+  resource_group: vercel-preview-$CI_MERGE_REQUEST_IID
+  dependencies: []
+  environment:
+    name: preview/$CI_MERGE_REQUEST_IID
+    url: $DEPLOYMENT_URL
+  rules:
+    - if: '$VERCEL_PREVIEW_ENABLED == "true" && $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID'
+  script:
+    - bash scripts/deploy-vercel.sh preview
+  artifacts:
+    expire_in: 14 days
+    reports:
+      dotenv: deployment.env

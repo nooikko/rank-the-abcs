@@ -1,0 +1,49 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["npm"],
+  "timezone": "America/Phoenix",
+  "schedule": ["* * * * 1"],
+  "prConcurrentLimit": 10,
+  "labels": ["dependencies"],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "automerge": false,
+  "packageRules": [
+    { "matchUpdateTypes": ["minor", "patch"], "groupName": "minor-and-patch" },
+    {
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom"
+      ],
+      "groupName": "react"
+    },
+    { "matchPackageNames": ["prisma", "@prisma/**"], "groupName": "prisma" },
+    {
+      "matchPackageNames": ["next", "@next/**", "@vercel/**", "next-themes"],
+      "groupName": "next"
+    },
+    { "matchPackageNames": ["@radix-ui/**", "radix-ui"], "groupName": "radix" },
+    {
+      "matchPackageNames": ["vitest", "@vitest/**", "vite", "@vitejs/**"],
+      "groupName": "test"
+    },
+    {
+      "matchPackageNames": [
+        "@biomejs/**",
+        "typescript",
+        "tsx",
+        "@types/node",
+        "dotenv"
+      ],
+      "groupName": "tooling"
+    },
+    {
+      "matchPackageNames": ["tailwindcss", "@tailwindcss/**", "tw-animate-css"],
+      "groupName": "tailwind"
+    }
+  ]
+}
